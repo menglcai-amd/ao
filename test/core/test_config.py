@@ -450,5 +450,20 @@ def test_config_from_dict_drops_only_removed_v2_fields(serialized):
         config_from_dict(serialized)
 
 
+def test_int4_tile_packed_ntile_is_deprecated():
+    """int4_tile_packed_ntile is accepted with a warning and is not serialized."""
+    with pytest.warns(UserWarning, match="int4_tile_packed_ntile"):
+        config = Int4WeightOnlyConfig(int4_tile_packed_ntile=16)
+    assert config == Int4WeightOnlyConfig()
+    assert "int4_tile_packed_ntile" not in config_to_dict(config)["_data"]
+    serialized = {
+        "_type": "Int4WeightOnlyConfig",
+        "_version": 2,
+        "_data": {"int4_tile_packed_ntile": 8},
+    }
+    with pytest.warns(UserWarning, match="int4_tile_packed_ntile"):
+        assert config_from_dict(serialized) == Int4WeightOnlyConfig()
+
+
 if __name__ == "__main__":
     pytest.main([__file__])

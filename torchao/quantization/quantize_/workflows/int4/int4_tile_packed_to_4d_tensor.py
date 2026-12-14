@@ -99,7 +99,6 @@ class Int4TilePackedTo4dTensor(TorchAOBaseTensor):
         hp_tensor: torch.Tensor,
         block_size: List[int],
         int4_choose_qparams_algorithm: Int4ChooseQParamsAlgorithm = Int4ChooseQParamsAlgorithm.TINYGEMM,
-        ntile_size: Optional[int] = 8,
     ):
         assert len(block_size) == hp_tensor.ndim, (
             f"Expecting the length of block_size to be equal to the dimension of the weight, got {block_size=} and {hp_tensor.ndim=}"
@@ -127,6 +126,8 @@ class Int4TilePackedTo4dTensor(TorchAOBaseTensor):
             )
 
         # Pre-process: pad to required dimensions
+        # The int4 mm kernels use 16-row n tiles on ROCm and 8-row n tiles on CUDA
+        ntile_size = 16 if torch.version.hip else 8
         in_features = find_multiple(orig_in_features, 1024)
         out_features = find_multiple(orig_out_features, ntile_size)
         hp_tensor_padded = torch.nn.functional.pad(
